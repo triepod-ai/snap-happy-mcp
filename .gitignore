@@ -1,0 +1,102 @@
+# Dependencies
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+# Build outputs
+dist/
+build/
+out/
+*.js.map
+
+# TypeScript
+*.tsbuildinfo
+.tscache/
+
+# Testing
+coverage/
+.nyc_output/
+*.lcov
+.coverage
+
+# IDE and Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+Thumbs.db
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Logs
+logs/
+*.log
+
+# OS generated
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Temporary files
+*.tmp
+*.temp
+.tmp/
+.temp/
+tmp/
+temp/
+
+# Backup files
+*.backup
+*.bak
+*.orig
+src/screenshot.ts.backup
+src/screenshot-fixed.ts
+
+# Cache
+.cache/
+.parcel-cache/
+.eslintcache
+
+# Package manager
+.npm/
+.yarn/
+.pnpm-store/
+
+# MCP specific
+.mcp-cache/
+*.mcp.log
+
+# Screenshots (optional - uncomment if you don't want to track screenshots)
+# screenshots/
+# *.png
+# *.jpg
+# *.jpeg
+
+# PowerShell scripts (temporary)
+*.ps1
+
+# Patches (already applied)
+patches/
+
+# Local configuration
+*.local.json
+settings.local.json
+
+# Claude specific
+.claude/settings.local.json
+.claude/scripts/
+.claude/cache/
