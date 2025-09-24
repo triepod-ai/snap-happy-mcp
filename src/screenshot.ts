@@ -93,9 +93,9 @@ export function takeScreenshot(screenshotPath: string, windowId?: number, option
 
 	const currentPlatform = getCurrentPlatform();
 
-	// Window-specific screenshots only supported on macOS
-	if (windowId && currentPlatform !== "darwin") {
-		throw new Error("Window-specific screenshots are only supported on macOS");
+	// Window-specific screenshots supported on macOS and Windows
+	if (windowId && currentPlatform !== "darwin" && currentPlatform !== "win32") {
+		throw new Error("Window-specific screenshots are only supported on macOS and Windows");
 	}
 
 	try {
@@ -150,9 +150,81 @@ export function takeScreenshot(screenshotPath: string, windowId?: number, option
 					}
 				}
 
-				// For now, use simple approach and post-process optimization later
-				// This ensures reliability while providing the optimization features
-				const psScriptContent = `Add-Type -AssemblyName System.Windows.Forms
+				// Prepare PowerShell script for either window-specific or full screen capture
+				let psScriptContent: string;
+
+				if (windowId) {
+					// Window-specific capture for Windows
+					const windows = listWindows();
+					const targetWindow = windows.find((w) => w.id === windowId);
+
+					if (!targetWindow) {
+						throw new Error(`Window with ID ${windowId} not found`);
+					}
+
+					// Use the window handle (cgWindowID) to capture specific window
+					psScriptContent = `Add-Type -AssemblyName System.Windows.Forms
+Add-Type -AssemblyName System.Drawing
+
+Add-Type -ReferencedAssemblies System.Drawing @"
+using System;
+using System.Runtime.InteropServices;
+using System.Drawing;
+
+public class WindowCapture {
+    [DllImport("user32.dll")]
+    public static extern bool GetWindowRect(IntPtr hWnd, out RECT lpRect);
+
+    [DllImport("user32.dll")]
+    public static extern bool PrintWindow(IntPtr hWnd, IntPtr hdcBlt, uint nFlags);
+
+    [DllImport("user32.dll")]
+    public static extern bool IsIconic(IntPtr hWnd);
+
+    [DllImport("user32.dll")]
+    public static extern bool ShowWindow(IntPtr hWnd, int nCmdShow);
+
+    [StructLayout(LayoutKind.Sequential)]
+    public struct RECT {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+}
+"@
+
+$windowHandle = [IntPtr]${targetWindow.cgWindowID}
+
+# Restore window if minimized
+if ([WindowCapture]::IsIconic($windowHandle)) {
+    [WindowCapture]::ShowWindow($windowHandle, 9)  # SW_RESTORE
+    Start-Sleep -Milliseconds 100
+}
+
+# Get window dimensions
+$rect = New-Object WindowCapture+RECT
+[WindowCapture]::GetWindowRect($windowHandle, [ref]$rect)
+$width = $rect.Right - $rect.Left
+$height = $rect.Bottom - $rect.Top
+
+# Create bitmap
+$bitmap = New-Object System.Drawing.Bitmap $width, $height
+$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+$hdc = $graphics.GetHdc()
+
+# Capture window
+[WindowCapture]::PrintWindow($windowHandle, $hdc, 0x00000002)
+
+$graphics.ReleaseHdc($hdc)
+$graphics.Dispose()
+
+# Save image
+$bitmap.Save("${windowsFilepath}", [System.Drawing.Imaging.ImageFormat]::Png)
+$bitmap.Dispose()`;
+				} else {
+					// Full screen capture
+					psScriptContent = `Add-Type -AssemblyName System.Windows.Forms
 Add-Type -AssemblyName System.Drawing
 $bounds = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
 $bitmap = New-Object System.Drawing.Bitmap $bounds.Width, $bounds.Height
@@ -161,6 +233,7 @@ $graphics.CopyFromScreen($bounds.Location, [System.Drawing.Point]::Empty, $bound
 $bitmap.Save("${windowsFilepath}", [System.Drawing.Imaging.ImageFormat]::Png)
 $graphics.Dispose()
 $bitmap.Dispose()`;
+				}
 
 				// Write script to temporary file (use WSL path for writing, Windows path for PowerShell execution)
 				// Fix: Use robust extension replacement to avoid "undefined" extension issue
@@ -563,18 +636,18 @@ foreach ($process in $processes) {
 
 ConvertTo-Json $windows -Depth 3`;
 
-		// Fix: Use -File instead of -Command for better PowerShell script execution
-		const tempScriptPath = join(process.env.TEMP || '/tmp', `list-windows-${Date.now()}.ps1`);
-		let tempScriptWinPath = tempScriptPath;
+		// Fix: Use Windows temp directory when running from WSL
+		let tempScriptPath: string;
+		let tempScriptWinPath: string;
 
-		// Convert WSL path to Windows path if needed
-		if (tempScriptPath.startsWith('/mnt/')) {
-			const pathParts = tempScriptPath.split('/');
-			if (pathParts.length >= 3) {
-				const drive = pathParts[2].toUpperCase();
-				const remainingPath = pathParts.slice(3).join('\\');
-				tempScriptWinPath = `${drive}:\\${remainingPath}`;
-			}
+		if (process.env.WSL_DISTRO_NAME) {
+			// Use Windows temp directory when in WSL
+			tempScriptPath = `/mnt/c/Windows/Temp/list-windows-${Date.now()}.ps1`;
+			tempScriptWinPath = `C:\\Windows\\Temp\\list-windows-${Date.now()}.ps1`;
+		} else {
+			// Regular Windows path
+			tempScriptPath = join(process.env.TEMP || 'C:\\Windows\\Temp', `list-windows-${Date.now()}.ps1`);
+			tempScriptWinPath = tempScriptPath;
 		}
 
 		let result: string;

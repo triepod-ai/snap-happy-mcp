@@ -99,4 +99,4 @@ settings.local.json
 # Claude specific
 .claude/settings.local.json
 .claude/scripts/
-.claude/cache/
+.claude/cache/src/screenshot.ts.backup*
