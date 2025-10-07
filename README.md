@@ -4,6 +4,21 @@ https://github.com/user-attachments/assets/f2a96139-70ae-44db-b924-ac7b043a9f00
 
 A Model Context Protocol (MCP) server that provides screenshot functionality for AI assistants. Take screenshots and retrieve recent captures programmatically across macOS, Linux, and Windows.
 
+## About This Fork
+
+This is an enhanced fork of the original snap-happy MCP server with **full Windows/WSL2 support**. The upstream implementation was macOS-focused, and this fork adds comprehensive Windows and WSL2 functionality.
+
+### Key Enhancements in This Fork
+
+- ✅ **Full Windows/WSL2 Support**: Native PowerShell integration with .NET Framework for screenshot capture
+- ✅ **Window-Specific Screenshots on Windows**: Capture individual windows using Win32 PrintWindow API
+- ✅ **Automatic WSL Path Conversion**: Seamlessly converts `/mnt/c/` paths to `C:\` format
+- ✅ **ListWindows for Windows**: Enumerate all visible Windows applications with IDs, titles, and positions
+- ✅ **WSL2 Auto-Detection**: Automatically detects WSL2 environments via `WSL_DISTRO_NAME` environment variable
+- ✅ **PowerShell Script Management**: Robust temporary script handling with automatic cleanup
+
+Repository: [triepod-ai/snap-happy-mcp](https://github.com/triepod-ai/snap-happy-mcp)
+
 ## Features
 
 - **Cross-platform screenshot capture**: Works on macOS, Linux, Windows, and WSL2 environments
@@ -11,9 +26,11 @@ A Model Context Protocol (MCP) server that provides screenshot functionality for
    - `GetLastScreenshot()`: Returns the most recent screenshot as base64 PNG
    - `TakeScreenshot()`: Takes a new screenshot and returns it as base64 PNG
       - **macOS**: Full screen or specific window capture (captures actual window content, ignoring overlapping windows)
-      - **Linux/Windows**: Full screen capture only
+      - **Windows/WSL2**: Full screen or specific window capture using Win32 PrintWindow API
+      - **Linux**: Full screen capture only
    - `ListWindows()`: Lists all visible windows with IDs, titles, and application names (macOS and Windows)
-- **Window-specific screenshots**: On macOS, capture individual windows without interference from overlapping content
+- **Window-specific screenshots**: On macOS and Windows, capture individual windows without interference from overlapping content
+- **Screenshot optimization**: Resize, format conversion (PNG/JPEG), and quality control options
 
 ## Installation
 
@@ -164,7 +181,7 @@ The server automatically handles Windows/WSL2 environments:
 - **"Environment variable not set"**: Set `SNAP_HAPPY_SCREENSHOT_PATH`
 - **"Screenshot path is not writable"**: Check directory permissions
 - **"No screenshots found"**: Verify directory contains PNG files
-- **"Window-specific screenshots are only supported on macOS"**: Window capture with `windowId` parameter only works on macOS (Windows captures full desktop)
+- **"Window-specific screenshots are only supported on macOS and Windows"**: Window capture with `windowId` parameter works on macOS and Windows (Linux currently supports full screen only)
 - **WSL2 Path Issues**: The server automatically converts WSL paths - no manual conversion needed
 - **PowerShell Execution**: On Windows, ensure PowerShell execution policy allows script execution
 - **Native utility build errors**: Only relevant for development - end users get pre-built binaries. For development, ensure Swift compiler is available (`xcode-select --install`)
