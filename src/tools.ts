@@ -11,6 +11,11 @@ export const getLastScreenshotTool: Tool = {
 		properties: {},
 		required: [],
 	},
+	annotations: {
+		title: "Get Last Screenshot",
+		readOnlyHint: true,
+		openWorldHint: false,
+	},
 };
 
 /**
@@ -59,6 +64,13 @@ export const takeScreenshotTool: Tool = {
 		},
 		required: [],
 	},
+	annotations: {
+		title: "Take Screenshot",
+		readOnlyHint: false,
+		destructiveHint: false,
+		idempotentHint: false,
+		openWorldHint: false,
+	},
 };
 
 /**
@@ -72,6 +84,11 @@ export const listWindowsTool: Tool = {
 		type: "object",
 		properties: {},
 		required: [],
+	},
+	annotations: {
+		title: "List Windows",
+		readOnlyHint: true,
+		openWorldHint: false,
 	},
 };
 
